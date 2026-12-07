@@ -20,11 +20,13 @@ python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
 
-python gen_session.py        # ввести API_ID, API_HASH, номер, код из Telegram
-# скопировать строку сессии в .env -> SESSION=
+python gen_session.py        # ввести номер и код из Telegram
+# строка сессии сама запишется в .env -> SESSION
 
 python main.py
 ```
+
+На Windows можно просто запустить `get_session.bat` двойным кликом.
 
 На Linux/macOS: `python3 -m venv venv && source venv/bin/activate`.
 

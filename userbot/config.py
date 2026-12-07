@@ -34,6 +34,7 @@ def _ids(name: str) -> set[int]:
 API_ID = _int("API_ID")
 API_HASH = os.environ.get("API_HASH", "").strip()
 SESSION = os.environ.get("SESSION", "").strip()
+PHONE = os.environ.get("PHONE", "").strip()
 OWNER_ID = _int("OWNER_ID")
 SUDO_USERS = _ids("SUDO_USERS")
 PREFIX = os.environ.get("PREFIX", ".").strip() or "."
