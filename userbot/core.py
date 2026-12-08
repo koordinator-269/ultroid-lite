@@ -127,7 +127,7 @@ async def respond(event, text, **kwargs):
     if buttons:
         photo = file if isinstance(file, str) else None
         if photo is None and use_banner:
-            photo = banner_module.path()
+            photo = banner_module.photo_path()
         message = await manager.form(
             client,
             event.chat_id,

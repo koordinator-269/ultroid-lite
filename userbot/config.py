@@ -50,3 +50,4 @@ PLUGINS_DIR = Path(os.environ.get("PLUGINS_DIR", "").strip() or ROOT / "plugins"
 MODULES_DIR = Path(os.environ.get("MODULES_DIR", "").strip() or ROOT / "modules")
 ASSETS_DIR = Path(os.environ.get("ASSETS_DIR", "").strip() or ROOT / "assets")
 BANNER_PATH = ASSETS_DIR / "banner.jpg"
+BANNER_GIF = ASSETS_DIR / "banner.gif"

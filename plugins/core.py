@@ -35,7 +35,7 @@ def _uptime() -> str:
 async def ping(event, args):
     """Задержка ответа"""
     start = time.perf_counter()
-    await respond(event, "🌘 ...")
+    await respond(event, "🌘 ...", banner=False)
     ms = (time.perf_counter() - start) * 1000
     await respond(
         event,

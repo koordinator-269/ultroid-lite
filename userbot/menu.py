@@ -133,7 +133,7 @@ async def _edit(event, text: str, buttons) -> None:
     markup = manager.convert(buttons)
     try:
         await event.edit(
-            text, parse_mode="html", buttons=markup, file=banner.path()
+            text, parse_mode="html", buttons=markup, file=banner.photo_path()
         )
         return
     except Exception:

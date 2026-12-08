@@ -30,6 +30,7 @@ DB_FILE = os.environ.get("GITHUB_DB_PATH", "db.json").strip()
 PLUGINS_PATH = os.environ.get("GITHUB_PLUGINS_PATH", "plugins").strip()
 MODULES_PATH = os.environ.get("GITHUB_MODULES_PATH", "modules").strip()
 BANNER_PATH = os.environ.get("GITHUB_BANNER_PATH", "assets/banner.jpg").strip()
+BANNER_GIF_PATH = os.environ.get("GITHUB_BANNER_GIF_PATH", "assets/banner.gif").strip()
 
 ENABLED = bool(TOKEN and REPO)
 PUSH_DELAY = 10  # секунд между отправками db.json
@@ -165,6 +166,12 @@ async def pull() -> None:
         config.BANNER_PATH.write_bytes(banner[0])
         log.info("Баннер загружен из %s", REPO)
 
+    gif = await get_file(BANNER_GIF_PATH)
+    if gif:
+        config.ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+        config.BANNER_GIF.write_bytes(gif[0])
+        log.info("Анимированный баннер загружен из %s", REPO)
+
 
 async def push_plugin(name: str) -> None:
     if not ENABLED:
@@ -207,14 +214,18 @@ async def delete_module(name: str) -> None:
 
 
 async def push_banner() -> None:
-    if not ENABLED or not config.BANNER_PATH.exists():
+    if not ENABLED:
         return
-    try:
-        await put_file(
-            BANNER_PATH, config.BANNER_PATH.read_bytes(), "userbot: banner"
-        )
-    except Exception:
-        log.exception("Не удалось сохранить баннер в GitHub")
+    for local, remote in (
+        (config.BANNER_PATH, BANNER_PATH),
+        (config.BANNER_GIF, BANNER_GIF_PATH),
+    ):
+        if not local.exists():
+            continue
+        try:
+            await put_file(remote, local.read_bytes(), "userbot: banner")
+        except Exception:
+            log.exception("Не удалось сохранить баннер %s в GitHub", remote)
 
 
 def request_db_sync() -> None:
