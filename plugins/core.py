@@ -35,9 +35,12 @@ def _uptime() -> str:
 async def ping(event, args):
     """Задержка ответа"""
     start = time.perf_counter()
-    await respond(event, "🏓 ...")
+    await respond(event, "🌘 ...")
     ms = (time.perf_counter() - start) * 1000
-    await respond(event, f"🏓 <b>{ms:.0f} мс</b>")
+    await respond(
+        event,
+        f"🌘 <b>Heroku</b> • <code>{ms:.0f} мс</code> • <code>{_uptime()}</code>",
+    )
 
 
 @command("alive", role="user")
@@ -45,7 +48,7 @@ async def alive(event, args):
     """Проверка, что юзербот работает"""
     me = await event.client.get_me()
     text = (
-        "<b>Юзербот работает</b>\n"
+        "<b>🌘 Heroku</b> <code>v1.0</code>\n"
         f"Аккаунт: {mention(me)}\n"
         f"Telethon: <code>{telethon.__version__}</code>\n"
         f"Python: <code>{platform.python_version()}</code>\n"
@@ -55,33 +58,38 @@ async def alive(event, args):
     await respond(event, text)
 
 
-@command("help", aliases=("h", "помощь"), role="user")
+@command("help", aliases=("h", "помощь", "menu"), role="user")
 async def help_cmd(event, args):
-    """Список команд или справка: .help <команда>"""
+    """Меню модулей: .help [модуль | команда]"""
+    from userbot import menu
+    from userbot.inline import manager
+
     pfx = prefix()
-    if args:
-        cmd = REGISTRY.get(args.split()[0].lower().lstrip(pfx))
+    arg = args.strip().split()[0].lstrip(pfx) if args.strip() else ""
+
+    if arg:
+        if arg in {name for name, _ in menu.modules_list()}:
+            text = menu.module_text(arg)
+            if manager.available:
+                return await respond(event, text, buttons=menu.module_buttons())
+            return await respond(event, text)
+
+        cmd = REGISTRY.get(arg.lower())
         if cmd is None:
-            return await respond(event, "Команда не найдена.")
+            return await respond(event, "Модуль или команда не найдены.")
         text = f"<b>{html.escape(pfx)}{cmd.name}</b>"
         if cmd.aliases:
             text += f"\nАлиасы: <code>{', '.join(cmd.aliases)}</code>"
-        text += f"\nРоль: <code>{cmd.role}</code>"
+        text += f"\nМодуль: <code>{html.escape(cmd.module)}</code>"
         if cmd.usage:
             text += f"\nИспользование: <code>{html.escape(cmd.usage)}</code>"
         if cmd.help:
             text += f"\n\n{html.escape(cmd.help)}"
         return await respond(event, text)
 
-    modules: dict[str, set[str]] = {}
-    for cmd in REGISTRY.values():
-        modules.setdefault(cmd.module, set()).add(cmd.name)
-
-    lines = [f"<b>Команды</b> (префикс <code>{html.escape(pfx)}</code>)"]
-    for module in sorted(modules):
-        lines.append(f"\n<b>{module}</b>\n<code>{', '.join(sorted(modules[module]))}</code>")
-    lines.append(f"\nПодробнее: <code>{html.escape(pfx)}help команда</code>")
-    await respond(event, "\n".join(lines))
+    if manager.available:
+        return await respond(event, menu.main_text(), buttons=menu.main_buttons(0))
+    await respond(event, menu.fallback_text())
 
 
 @command("id", role="user")

@@ -43,5 +43,10 @@ SUDO_USERS = _ids("SUDO_USERS")
 PREFIX = os.environ.get("PREFIX", ".").strip() or "."
 PORT = _int("PORT", 0)
 
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
+
 DB_PATH = Path(os.environ.get("DB_PATH", "").strip() or ROOT / "db.json")
 PLUGINS_DIR = Path(os.environ.get("PLUGINS_DIR", "").strip() or ROOT / "plugins")
+MODULES_DIR = Path(os.environ.get("MODULES_DIR", "").strip() or ROOT / "modules")
+ASSETS_DIR = Path(os.environ.get("ASSETS_DIR", "").strip() or ROOT / "assets")
+BANNER_PATH = ASSETS_DIR / "banner.jpg"

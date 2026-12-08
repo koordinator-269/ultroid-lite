@@ -13,7 +13,7 @@ from telethon.tl.functions.messages import EditChatPhotoRequest
 from telethon.tl.functions.photos import DeletePhotosRequest, UploadProfilePhotoRequest
 from telethon.tl.types import InputChatUploadedPhoto
 
-from userbot import command, db, get_target, respond
+from userbot import banner, command, db, get_target, respond, storage
 
 PROTECTED = {"prefix", "roles", "owner_id", "afk", "vars"}
 
@@ -131,6 +131,57 @@ async def setusername(event, args):
     username = args.strip().lstrip("@")
     await event.client(UpdateUsernameRequest(username=username))
     await respond(event, f"✅ Username: @{username}" if username else "✅ Username удалён.")
+
+
+@command("setbanner", role="owner")
+async def setbanner(event, args):
+    """Сменить баннер: ответь на фото или .setbanner <ссылка на картинку>"""
+    reply = await event.get_reply_message()
+    if reply is not None and reply.media:
+        if await banner.save_from_message(reply):
+            await storage.push_banner()
+            return await respond(event, "✅ Баннер обновлён.")
+
+    url = args.strip().split()[0] if args.strip() else ""
+    if url.startswith(("http://", "https://")):
+        try:
+            banner.save_from_url(url)
+        except Exception as exc:
+            return await respond(event, f"❌ Не удалось скачать:\n<code>{html.escape(str(exc))}</code>")
+        await storage.push_banner()
+        return await respond(event, "✅ Баннер обновлён.")
+
+    await respond(event, "Ответь на фото или дай ссылку на картинку.")
+
+
+@command("banner", aliases=("баннер",), role="owner")
+async def banner_toggle(event, args):
+    """Включить или выключить баннер: .banner on | off"""
+    arg = args.strip().lower()
+    if arg in {"on", "вкл", "1", "true", "да"}:
+        banner.set_enabled(True)
+        return await respond(event, "✅ Баннер включён.")
+    if arg in {"off", "выкл", "0", "false", "нет"}:
+        banner.set_enabled(False)
+        return await respond(event, "✅ Баннер выключен.")
+    state = "включён" if banner.is_enabled() else "выключен"
+    await respond(event, f"Баннер {state}. Используй <code>.banner on</code> или <code>.banner off</code>")
+
+
+@command("delbanner", role="owner")
+async def delbanner(event, args):
+    """Удалить баннер"""
+    await respond(event, "🗑 Баннер удалён." if banner.clear() else "Баннера нет.")
+
+
+@command("setbot", role="owner")
+async def setbot(event, args):
+    """Задать токен бота-помощника для кнопок: .setbot <токен>"""
+    token = args.strip()
+    if not token:
+        return await respond(event, "Пришли токен от @BotFather.")
+    db.set("bot_token", token)
+    await respond(event, "✅ Токен сохранён. Перезапусти бота: <code>.restart</code>")
 
 
 @command("setprefix", role="owner")

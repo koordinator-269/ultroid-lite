@@ -28,6 +28,8 @@ BRANCH = os.environ.get("GITHUB_BRANCH", "main").strip() or "main"
 API = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
 DB_FILE = os.environ.get("GITHUB_DB_PATH", "db.json").strip()
 PLUGINS_PATH = os.environ.get("GITHUB_PLUGINS_PATH", "plugins").strip()
+MODULES_PATH = os.environ.get("GITHUB_MODULES_PATH", "modules").strip()
+BANNER_PATH = os.environ.get("GITHUB_BANNER_PATH", "assets/banner.jpg").strip()
 
 ENABLED = bool(TOKEN and REPO)
 PUSH_DELAY = 10  # секунд между отправками db.json
@@ -113,8 +115,32 @@ async def delete_file(path: str, message: str) -> None:
     )
 
 
+async def _pull_dir(remote: str, local) -> int:
+    try:
+        entries = await _request("GET", remote)
+    except RuntimeError as exc:
+        if " 404 " not in str(exc):
+            raise
+        entries = []
+    if not isinstance(entries, list):
+        entries = []
+
+    local.mkdir(parents=True, exist_ok=True)
+    count = 0
+    for entry in entries:
+        name = entry.get("name", "")
+        if entry.get("type") != "file" or not name.endswith(".py"):
+            continue
+        file = await get_file(entry["path"])
+        if file is None:
+            continue
+        (local / name).write_bytes(file[0])
+        count += 1
+    return count
+
+
 async def pull() -> None:
-    """Скачать db.json и плагины из репозитория в локальные файлы."""
+    """Скачать db.json, плагины, модули и баннер из репозитория в локальные файлы."""
     global _db_sha
     if not ENABLED:
         return
@@ -127,27 +153,17 @@ async def pull() -> None:
         _db_sha = sha
         log.info("db.json загружен из %s", REPO)
 
-    try:
-        entries = await _request("GET", PLUGINS_PATH)
-    except RuntimeError as exc:
-        if " 404 " not in str(exc):
-            raise
-        entries = []
-    if not isinstance(entries, list):
-        entries = []
+    plugins = await _pull_dir(PLUGINS_PATH, config.PLUGINS_DIR)
+    log.info("Плагинов загружено из %s: %s", REPO, plugins)
 
-    config.PLUGINS_DIR.mkdir(parents=True, exist_ok=True)
-    count = 0
-    for entry in entries:
-        name = entry.get("name", "")
-        if entry.get("type") != "file" or not name.endswith(".py"):
-            continue
-        file = await get_file(entry["path"])
-        if file is None:
-            continue
-        (config.PLUGINS_DIR / name).write_bytes(file[0])
-        count += 1
-    log.info("Плагинов загружено из %s: %s", REPO, count)
+    modules = await _pull_dir(MODULES_PATH, config.MODULES_DIR)
+    log.info("Модулей загружено из %s: %s", REPO, modules)
+
+    banner = await get_file(BANNER_PATH)
+    if banner:
+        config.ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+        config.BANNER_PATH.write_bytes(banner[0])
+        log.info("Баннер загружен из %s", REPO)
 
 
 async def push_plugin(name: str) -> None:
@@ -168,6 +184,37 @@ async def delete_plugin(name: str) -> None:
         await delete_file(f"{PLUGINS_PATH}/{name}.py", f"userbot: remove plugin {name}")
     except Exception:
         log.exception("Не удалось удалить плагин %s из GitHub", name)
+
+
+async def push_module(name: str) -> None:
+    if not ENABLED:
+        return
+    path = f"{MODULES_PATH}/{name}.py"
+    content = (config.MODULES_DIR / f"{name}.py").read_bytes()
+    try:
+        await put_file(path, content, f"userbot: module {name}")
+    except Exception:
+        log.exception("Не удалось сохранить модуль %s в GitHub", name)
+
+
+async def delete_module(name: str) -> None:
+    if not ENABLED:
+        return
+    try:
+        await delete_file(f"{MODULES_PATH}/{name}.py", f"userbot: remove module {name}")
+    except Exception:
+        log.exception("Не удалось удалить модуль %s из GitHub", name)
+
+
+async def push_banner() -> None:
+    if not ENABLED or not config.BANNER_PATH.exists():
+        return
+    try:
+        await put_file(
+            BANNER_PATH, config.BANNER_PATH.read_bytes(), "userbot: banner"
+        )
+    except Exception:
+        log.exception("Не удалось сохранить баннер в GitHub")
 
 
 def request_db_sync() -> None:

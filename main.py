@@ -17,8 +17,11 @@ from userbot import (
     get_proxy,
     loader,
     login,
+    menu,
+    modules,
     storage,
 )
+from userbot.inline import manager
 
 logging.basicConfig(
     level=logging.INFO,
@@ -100,10 +103,22 @@ async def main() -> None:
     core.set_owner(config.OWNER_ID or me.id)
     log.info("Вход выполнен: %s (id=%s)", me.first_name, me.id)
 
+    token = config.BOT_TOKEN or db.get("bot_token", "")
+    await manager.start(token, me.id)
+    menu.register(manager)
+
+    loaded_modules = await modules.load_all(client)
+    log.info(
+        "Загружено модулей: %s (%s)",
+        len(loaded_modules),
+        ", ".join(loaded_modules) or "—",
+    )
+
     await _start_web()
     try:
         await client.run_until_disconnected()
     finally:
+        await manager.stop()
         await storage.flush()
         await storage.close()
 

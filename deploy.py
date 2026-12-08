@@ -38,6 +38,23 @@ PRIVATE_CODE_REPO = os.environ.get("PRIVATE_CODE_REPO", "0") == "1"
 GIT = os.environ.get("GIT_BIN", "git")
 
 
+def git_bin() -> str:
+    """Найти git: в PATH или в стандартных папках Windows."""
+    import shutil
+
+    found = shutil.which(GIT)
+    if found:
+        return found
+    for candidate in (
+        r"C:\Program Files\Git\cmd\git.exe",
+        r"C:\Program Files (x86)\Git\cmd\git.exe",
+        os.path.expandvars(r"%LOCALAPPDATA%\Programs\Git\cmd\git.exe"),
+    ):
+        if os.path.exists(candidate):
+            return candidate
+    fail("Не найден git. Установи его или задай GIT_BIN.")
+
+
 # ---------------------------------------------------------------- утилиты
 
 
@@ -107,17 +124,18 @@ def ensure_repo(token: str, name: str, private: bool, auto_init: bool) -> str:
 
 
 def push_code(token: str, login: str) -> None:
+    git = git_bin()
     remote = f"https://x-access-token:{token}@github.com/{login}/{CODE_REPO}.git"
     subprocess.run(
-        [GIT, "-C", str(ROOT), "push", remote, "main:main", "--force"],
+        [git, "-C", str(ROOT), "push", remote, "main:main", "--force"],
         check=True,
     )
     subprocess.run(
-        [GIT, "-C", str(ROOT), "remote", "remove", "origin"],
+        [git, "-C", str(ROOT), "remote", "remove", "origin"],
         capture_output=True,
     )
     subprocess.run(
-        [GIT, "-C", str(ROOT), "remote", "add", "origin",
+        [git, "-C", str(ROOT), "remote", "add", "origin",
          f"https://github.com/{login}/{CODE_REPO}.git"],
         check=True,
     )

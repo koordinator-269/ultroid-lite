@@ -179,6 +179,12 @@ git push -u origin main
 **Плагины:** `.addplugin имя` (код в реплае или в том же сообщении), `.delplugin имя`,
 `.loadplugin`, `.unloadplugin`, `.listplugins`, `.reload`, `.install <url>`
 
+**Модули Hikka / Heroku:** `.loadmod [имя]` (ответ на `.py` или на код),
+`.dlmod <url>`, `.unloadmod имя`, `.delmod имя`, `.mods`, `.reload`
+
+**Оформление:** `.setbanner` (ответ на фото или ссылка), `.banner on|off`,
+`.delbanner`, `.setbot <токен>` (бот-помощник для кнопок)
+
 **Админка:** `.ban`, `.unban`, `.kick`, `.mute`, `.unmute`, `.promote [титул]`,
 `.demote`, `.del`, `.purge`
 
@@ -207,12 +213,45 @@ async def hello(event, args):
 Доступно в плагинах: `command`, `respond`, `db`, `config`, `get_target`, `mention`,
 `get_role`, `owner_id`, `prefix`, `REGISTRY`.
 
+## Модули Hikka / Heroku
+
+Модули из `modules/` — это обычные файлы чужих юзерботов. Поддерживаются
+`loader.Module`, `@loader.command`, `@loader.watcher`, `@loader.loop`,
+`loader.ModuleConfig` / `loader.ConfigValue`, `utils.answer`, `utils.get_args`
+и импорты `hikkatl` / `herokutl` (подменяются на Telethon).
+
+```python
+from .. import loader, utils
+from hikkatl.types import Message
+
+
+class HelloMod(loader.Module):
+    strings = {"name": "Hello", "hello": "Hi", "ru": {"hello": "Привет"}}
+
+    @loader.command(ru_doc="Поздороваться")
+    async def hellocmd(self, message: Message):
+        await utils.answer(message, self.strings["hello"])
+```
+
+Загрузка: ответь на `.py`-файл командой `.loadmod` (или `.dlmod <ссылка>`).
+Модули и настройки синхронизируются с репозиторием состояния.
+
+## Кнопки и баннер
+
+Кнопки рисует бот-помощник: создай бота у @BotFather, включи инлайн-режим
+(`/setinline`) и положи токен в `BOT_TOKEN` в `.env` (или `.setbot <токен>`).
+После этого `.help` открывается меню с кнопками, а ответы идут с баннером —
+картинка задаётся через `.setbanner` (ответ на фото или ссылка).
+
 ## Структура
 
 ```
 main.py            запуск + веб-сервер для хостинга
 gen_session.py     генератор строки сессии
 userbot/           ядро: конфиг, база, роли, диспетчер, загрузчик, синхронизация с GitHub
+userbot/compat/    совместимость с модулями Hikka / Heroku
 plugins/           команды
+modules/           модули Hikka / Heroku
+assets/banner.jpg  баннер для ответов
 db.json            настройки и роли (создаётся автоматически)
 ```
