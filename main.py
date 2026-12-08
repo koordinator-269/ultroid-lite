@@ -10,7 +10,7 @@ from aiohttp import web
 from telethon import TelegramClient, events
 from telethon.sessions import StringSession
 
-from userbot import config, core, db, loader, storage
+from userbot import config, core, db, get_proxy, loader, storage
 
 logging.basicConfig(
     level=logging.INFO,
@@ -48,7 +48,10 @@ async def main() -> None:
         )
 
     session = StringSession(config.SESSION) if config.SESSION else "userbot"
-    client = TelegramClient(session, config.API_ID, config.API_HASH)
+    proxy = get_proxy()
+    if proxy:
+        log.info("Используется прокси: %s:%s", proxy[1], proxy[2])
+    client = TelegramClient(session, config.API_ID, config.API_HASH, proxy=proxy)
     client.add_event_handler(core.dispatcher, events.NewMessage())
 
     if storage.ENABLED:

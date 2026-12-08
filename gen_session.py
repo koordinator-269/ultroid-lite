@@ -18,7 +18,7 @@ from telethon.errors import (
 )
 from telethon.sessions import StringSession
 
-from userbot import config
+from userbot import config, get_proxy
 
 ENV_FILE = Path(__file__).resolve().parent / ".env"
 
@@ -50,7 +50,10 @@ async def main() -> None:
     phone = config.PHONE or input("Номер телефона (+79...): ").strip()
 
     print(f"Номер: {phone}")
-    client = TelegramClient(StringSession(), api_id, api_hash)
+    proxy = get_proxy()
+    if proxy:
+        print(f"Прокси: {proxy[1]}:{proxy[2]}")
+    client = TelegramClient(StringSession(), api_id, api_hash, proxy=proxy)
 
     print("Подключение к Telegram...")
     try:
