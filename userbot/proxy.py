@@ -1,18 +1,36 @@
-"""Поддержка прокси из переменной окружения PROXY.
+"""Сеть: прокси и тип транспорта из переменных окружения.
 
-Форматы:
-    PROXY=socks5://user:pass@host:1080
-    PROXY=http://127.0.0.1:7890
-    PROXY=127.0.0.1:1080          (по умолчанию socks5)
+PROXY:
+    socks5://user:pass@host:1080
+    http://127.0.0.1:7890
+    127.0.0.1:1080          (по умолчанию socks5)
+
+TRANSPORT:
+    obfuscated (по умолчанию) — маскирует трафик, помогает при блокировках
+    full | abridged | intermediate
 """
 
 from __future__ import annotations
 
 from urllib.parse import urlparse
 
+from telethon.network.connection import (
+    ConnectionTcpAbridged,
+    ConnectionTcpFull,
+    ConnectionTcpIntermediate,
+    ConnectionTcpObfuscated,
+)
+
 from . import config
 
 SCHEMES = {"socks5": "socks5", "socks4": "socks4", "http": "http", "https": "http"}
+
+TRANSPORTS = {
+    "obfuscated": ConnectionTcpObfuscated,
+    "full": ConnectionTcpFull,
+    "abridged": ConnectionTcpAbridged,
+    "intermediate": ConnectionTcpIntermediate,
+}
 
 
 def get_proxy() -> tuple | None:
@@ -26,7 +44,9 @@ def get_proxy() -> tuple | None:
     if scheme not in SCHEMES:
         raise ValueError(f"Неподдерживаемый тип прокси: {scheme}")
     if not parsed.hostname or not parsed.port:
-        raise ValueError("PROXY должен содержать хост и порт, например socks5://127.0.0.1:1080")
+        raise ValueError(
+            "PROXY должен содержать хост и порт, например socks5://127.0.0.1:1080"
+        )
 
     return (
         SCHEMES[scheme],
@@ -36,3 +56,13 @@ def get_proxy() -> tuple | None:
         parsed.username,
         parsed.password,
     )
+
+
+def get_connection():
+    """Класс транспорта для TelegramClient."""
+    name = config.TRANSPORT
+    if name not in TRANSPORTS:
+        raise ValueError(
+            f"Неизвестный TRANSPORT: {name}. Доступно: {', '.join(TRANSPORTS)}"
+        )
+    return TRANSPORTS[name]

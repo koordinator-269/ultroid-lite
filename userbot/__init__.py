@@ -14,7 +14,7 @@ from .core import (
     set_owner,
 )
 from .database import db
-from .proxy import get_proxy
+from .proxy import get_connection, get_proxy
 from .utils import get_target, mention
 
 __all__ = [
@@ -27,6 +27,7 @@ __all__ = [
     "dispatcher",
     "get_role",
     "get_target",
+    "get_connection",
     "get_proxy",
     "mention",
     "owner_id",

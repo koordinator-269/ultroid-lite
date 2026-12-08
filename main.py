@@ -4,13 +4,21 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import sys
 
 from aiohttp import web
 from telethon import TelegramClient, events
 from telethon.sessions import StringSession
 
-from userbot import config, core, db, get_proxy, loader, storage
+from userbot import (
+    config,
+    core,
+    db,
+    get_connection,
+    get_proxy,
+    loader,
+    login,
+    storage,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -37,22 +45,30 @@ async def _start_web() -> None:
     log.info("Веб-сервер запущен на порту %s", config.PORT)
 
 
+async def resolve_session() -> str:
+    """Строка сессии: из окружения, из базы или через вход в браузере."""
+    if config.SESSION:
+        return config.SESSION
+
+    stored = db.get("session")
+    if stored:
+        return stored
+
+    if not config.LOGIN_SECRET:
+        raise SystemExit(
+            "Сессия не найдена. Сгенерируй её через gen_session.py (SESSION в .env) "
+            "или задай LOGIN_SECRET, чтобы войти через браузер."
+        )
+    if not config.PORT:
+        raise SystemExit("Для входа через браузер нужен PORT (его задаёт хостинг).")
+
+    log.info("Сессии нет — открыта страница входа /login/<LOGIN_SECRET>")
+    return await login.run_login(config.PORT)
+
+
 async def main() -> None:
     if not config.API_ID or not config.API_HASH:
         raise SystemExit("Не заданы API_ID / API_HASH (см. .env.example)")
-
-    if not config.SESSION and not sys.stdin.isatty():
-        raise SystemExit(
-            "SESSION не задан, а интерактивный вход невозможен. "
-            "Сгенерируй строку сессии через gen_session.py и положи в SESSION."
-        )
-
-    session = StringSession(config.SESSION) if config.SESSION else "userbot"
-    proxy = get_proxy()
-    if proxy:
-        log.info("Используется прокси: %s:%s", proxy[1], proxy[2])
-    client = TelegramClient(session, config.API_ID, config.API_HASH, proxy=proxy)
-    client.add_event_handler(core.dispatcher, events.NewMessage())
 
     if storage.ENABLED:
         try:
@@ -60,6 +76,21 @@ async def main() -> None:
             db.load()
         except Exception:
             log.exception("Не удалось загрузить состояние из GitHub, работаю локально")
+
+    session_string = await resolve_session()
+
+    proxy = get_proxy()
+    if proxy:
+        log.info("Используется прокси: %s:%s", proxy[1], proxy[2])
+
+    client = TelegramClient(
+        StringSession(session_string) if session_string else "userbot",
+        config.API_ID,
+        config.API_HASH,
+        connection=get_connection(),
+        proxy=proxy,
+    )
+    client.add_event_handler(core.dispatcher, events.NewMessage())
 
     loaded = loader.load_all(client)
     log.info("Загружено плагинов: %s (%s)", len(loaded), ", ".join(loaded))
